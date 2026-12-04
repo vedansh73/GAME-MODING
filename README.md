@@ -14,7 +14,7 @@ A single-file Python CLI tool (`modforge_pro.py`) to build game mod workspaces, 
 ## Quick Start
 
 ```bash
-git clone [https://github.com/vedansh73/GAME-MODING.git](https://github.com/vedansh73/GAME-MODING.git)
+git clone https://github.com/vedansh73/GAME-MODING.git
 cd GAME-MODING
 python3 modforge_pro.py wizard
 How Each Command Works
