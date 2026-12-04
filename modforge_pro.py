@@ -3,8 +3,12 @@ import functools
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
+import random
 import re
 import socket
+import sys
+import time
+from urllib.parse import quote
 import zipfile
 
 WORKSPACE_DIR = Path("mods_workspace")
@@ -156,7 +160,6 @@ def sync_project_files(gdir: Path, data: dict) -> None:
     mode = data.get("mode", "offline")
     features = data.get("features", [])
 
-    # 1. C++ Mod Menu State & Feature Handler
     cpp_dir = gdir / "android_mod" / "jni"
     cpp_dir.mkdir(parents=True, exist_ok=True)
 
@@ -173,16 +176,12 @@ def sync_project_files(gdir: Path, data: dict) -> None:
                 num = 1.0
             struct_fields.append(f"    float {field}; // {f['name']}")
             init_vals.append(f"{num}f")
-            apply_lines.append(
-                f"    // [{idx}] {f['name']} (slider): g_state.{field}"
-            )
+            apply_lines.append(f"    // [{idx}] {f['name']} (slider): g_state.{field}")
         else:
             bval = "true" if str(f["default"]).lower() == "true" else "false"
             struct_fields.append(f"    bool {field}; // {f['name']}")
             init_vals.append(bval)
-            apply_lines.append(
-                f"    // [{idx}] {f['name']} (toggle): g_state.{field}"
-            )
+            apply_lines.append(f"    // [{idx}] {f['name']} (toggle): g_state.{field}")
 
     cpp_code = f'''#include <stdbool.h>
 
@@ -201,7 +200,6 @@ void modforge_apply_features(void) {{
 '''
     (cpp_dir / "mod_menu.c").write_text(cpp_code, encoding="utf-8")
 
-    # 2. Android APK Build Scaffold
     apk_scaffold = gdir / "apk_build"
     (apk_scaffold / "res" / "values").mkdir(parents=True, exist_ok=True)
     (apk_scaffold / "assets").mkdir(parents=True, exist_ok=True)
@@ -228,11 +226,10 @@ void modforge_apply_features(void) {{
         json.dumps(data, indent=2), encoding="utf-8"
     )
 
-    # 3. Feature List & README
     feat_lines = [
         f"{i}. **{f['name']}** (`type={f['type']}`, `default={f['default']}`)"
         for i, f in enumerate(features, 1)
-    ] or ["- Koi feature select nahi hua."]
+    ] or ["- No features selected."]
 
     (gdir / "FEATURES.md").write_text(
         f"# {title} — Selected Mod Features ({len(features)})\n\n"
@@ -314,29 +311,29 @@ def parse_selection(raw: str) -> list[int]:
 
 def interactive_wizard() -> None:
     print("=== ModForge Interactive Mod Builder ===")
-    game_name = input("Game ka naam likhein: ").strip()
+    game_name = input("Enter game name: ").strip()
     if not game_name:
-        print("[-] Game ka naam khali nahi ho sakta.")
+        print("[-] Game name cannot be empty.")
         return
 
-    mode_in = input("Mode chunein [offline / custom-test] (default: offline): ").strip().lower()
+    mode_in = input("Select mode [offline / custom-test] (default: offline): ").strip().lower()
     mode = mode_in if mode_in in ("offline", "custom-test") else "offline"
-    pkg_in = input("Package name (blank = auto): ").strip()
+    pkg_in = input("Package name (blank for auto): ").strip()
     pkg = pkg_in if pkg_in else None
 
     gdir = init_project(game_name, mode=mode, package_name=pkg)
     data = json.loads((gdir / "mod.json").read_text(encoding="utf-8"))
 
     print_catalog()
-    print("Numbers likhein (e.g. 1,2,13,25 ya 1-20) ya 'all' likhein sabhi 55 features ke liye:")
-    choice = input("Kaun-kaun se features add karne hain?: ").strip()
+    print("Enter numbers (e.g. 1,2,13,25 or 1-20) or type 'all' for all 55 features:")
+    choice = input("Which features do you want to add?: ").strip()
 
     indices = parse_selection(choice)
     for idx in indices:
         fname, ftype, dval = FEATURE_CATALOG[idx - 1]
         add_feature_to_data(data, fname, ftype, dval)
 
-    extra = input("Koi extra custom feature naam likhna hai? (nahi to Enter dabayein): ").strip()
+    extra = input("Any extra custom feature name? (press Enter to skip): ").strip()
     if extra:
         for custom_item in [x.strip() for x in extra.split(",") if x.strip()]:
             add_feature_to_data(data, custom_item, "toggle", "false")
@@ -351,6 +348,98 @@ def interactive_wizard() -> None:
     print(f"[+] ZIP bundle ready:  {zip_p}")
 
 
+def play_test_game(game_name: str) -> None:
+    gdir = get_game_dir(game_name)
+    cfg_path = gdir / "mod.json"
+    if not cfg_path.exists():
+        print(f"[-] Workspace not found for '{game_name}'. Run 'wizard' or 'init' first.")
+        return
+
+    data = json.loads(cfg_path.read_text(encoding="utf-8"))
+    enabled = {f["name"].lower() for f in data.get("features", [])}
+
+    unlim_hp = any(k in enabled for k in ("unlimited health", "god mode / invincibility"))
+    one_hit = "one hit kill" in enabled
+    unlim_ammo = any(k in enabled for k in ("unlimited ammo", "no reload needed", "infinite clip size"))
+    fly_mode = "fly mode" in enabled
+    bomb_ability = any(k in enabled for k in ("bomb / blast ability", "unlimited grenades / bombs"))
+    all_guns = "unlock all guns / weapons" in enabled
+    unlim_coins = any(k in enabled for k in ("unlimited coins / cash", "auto collect loot / coins"))
+
+    hp = 100
+    ammo = 15
+    coins = 0
+    enemies = 3
+    altitude = 0
+    weapons = ["Pistol"] + (["Rifle", "Shotgun", "Rocket Launcher"] if all_guns else [])
+    weapon_idx = 0
+
+    print(f"\n=== ModForge Playable Arena: {data['display_name']} ===")
+    print("Commands: [a] Attack  [b] Bomb/Blast  [f] Toggle Fly  [w] Switch Gun  [e] Next Wave  [q] Quit")
+
+    while True:
+        print(
+            f"\nHP: {'INF' if unlim_hp else hp} | Ammo: {'INF' if unlim_ammo else ammo} | "
+            f"Coins: {'INF' if unlim_coins else coins} | Enemies: {enemies} | "
+            f"Fly: {'ON (Alt=' + str(altitude) + ')' if fly_mode else 'OFF'} | Gun: {weapons[weapon_idx]}"
+        )
+        cmd = input("Action [a/b/f/w/e/q]: ").strip().lower()
+
+        if cmd == "q":
+            print("[+] Exited playable arena.")
+            break
+        elif cmd == "w":
+            weapon_idx = (weapon_idx + 1) % len(weapons)
+            print(f"[*] Equipped weapon: {weapons[weapon_idx]}")
+        elif cmd == "f":
+            if fly_mode:
+                altitude += 10
+                print(f"[*] Flying high! Altitude is now {altitude}m.")
+            else:
+                print("[*] Fly Mode is not enabled in your mod config.")
+        elif cmd == "a":
+            if enemies <= 0:
+                print("[*] No enemies left. Press 'e' for next wave.")
+                continue
+            if not unlim_ammo and ammo <= 0:
+                print("[-] Out of ammo! Enable 'Unlimited Ammo' or press 'e' to restock.")
+                continue
+            if not unlim_ammo:
+                ammo -= 1
+            dmg = enemies if one_hit else random.randint(15, 35)
+            defeated = min(enemies, max(1, dmg // 15))
+            enemies -= defeated
+            earned = defeated * 25
+            if not unlim_coins:
+                coins += earned
+            print(f"[+] Fired {weapons[weapon_idx]}! Defeated {defeated} enemy(s), earned +{earned} coins.")
+        elif cmd == "b":
+            if bomb_ability:
+                defeated = enemies
+                enemies = 0
+                if not unlim_coins:
+                    coins += defeated * 40
+                print(f"[+] Bomb blast cleared {defeated} enemy(s)!")
+            else:
+                print("[*] Bomb / Blast Ability is not enabled in your mod config.")
+        elif cmd == "e":
+            enemies = random.randint(2, 5)
+            if not unlim_ammo:
+                ammo = 15
+            if not unlim_hp and enemies > 0:
+                enemy_hit = random.randint(5, 20)
+                hp = max(0, hp - enemy_hit)
+                print(f"[!] New wave spawned ({enemies} enemies). Took {enemy_hit} damage.")
+                if hp == 0:
+                    print("[-] You were defeated! Enable 'Unlimited Health' or 'God Mode' and try again.")
+                    break
+            else:
+                print(f"[+] New wave spawned ({enemies} enemies). HP protected.")
+            time.sleep(0.05)
+        else:
+            print("[-] Unknown action. Use a, b, f, w, e, or q.")
+
+
 def get_local_ip() -> str:
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
@@ -360,24 +449,57 @@ def get_local_ip() -> str:
         return "127.0.0.1"
 
 
+class DownloadHandler(SimpleHTTPRequestHandler):
+    def __init__(self, *args, directory: str, **kwargs):
+        super().__init__(*args, directory=directory, **kwargs)
+
+    def do_GET(self) -> None:
+        if self.path in ("/", "/index.html"):
+            files = sorted(
+                p.name for p in Path(self.directory).iterdir() if p.is_file()
+            )
+            items_html = "\n".join(
+                f'<li><a href="/{quote(name)}" download>{name}</a></li>' for name in files
+            ) or "<li>No files built yet in dist_bundles.</li>"
+            html = (
+                "<!doctype html><html><head><meta charset='utf-8'>"
+                "<title>ModForge Downloads</title>"
+                "<style>body{font-family:sans-serif;max-width:640px;margin:40px auto;padding:0 16px;}"
+                "a{display:inline-block;padding:8px 12px;margin:4px 0;background:#111;color:#fff;text-decoration:none;border-radius:6px;}"
+                "</style></head><body>"
+                "<h1>ModForge Pro — Ready Downloads</h1>"
+                f"<ul>{items_html}</ul>"
+                "</body></html>"
+            ).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(html)))
+            self.end_headers()
+            self.wfile.write(html)
+            return
+        super().do_GET()
+
+
 def serve_downloads(port: int = 8080) -> None:
     DIST_DIR.mkdir(parents=True, exist_ok=True)
-    handler = functools.partial(SimpleHTTPRequestHandler, directory=str(DIST_DIR.resolve()))
+    handler = functools.partial(DownloadHandler, directory=str(DIST_DIR.resolve()))
     server = ThreadingHTTPServer(("0.0.0.0", port), handler)
     ip = get_local_ip()
     print(f"[+] Serving files from {DIST_DIR.resolve()}")
-    print(f"[+] Termux / PC download URL: http://{ip}:{port}/")
-    print("[*] Stop karne ke liye Ctrl+C dabayein.")
+    print(f"[+] Browser / Termux / PC download page: http://{ip}:{port}/")
+    print("[*] Press Ctrl+C to stop the server.")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\n[+] Server band ho gaya.")
+        print("\n[+] Server stopped.")
     finally:
         server.server_close()
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="ModForge Pro CLI - 55 Features, Wizard, APK Archive & Download Server")
+    parser = argparse.ArgumentParser(
+        description="ModForge Pro CLI - 55 Features, Wizard, Playable Arena, APK Archive & Download Server"
+    )
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("wizard", help="Interactive prompt: asks game name, shows 55 features, builds mod & APK/ZIP")
@@ -400,7 +522,10 @@ def main() -> None:
     p_build = sub.add_parser("build", help="Generate APK archive and ZIP bundle")
     p_build.add_argument("game_name", help="Game name")
 
-    p_serve = sub.add_parser("serve", help="Start local HTTP server for Termux or PC download")
+    p_play = sub.add_parser("play", help="Play local terminal arena using configured mod features")
+    p_play.add_argument("game_name", help="Game name")
+
+    p_serve = sub.add_parser("serve", help="Start HTTP server with download links for Termux or PC")
     p_serve.add_argument("--port", type=int, default=8080)
 
     args = parser.parse_args()
@@ -421,6 +546,8 @@ def main() -> None:
         apk_p, zip_p = build_apk_and_zip(args.game_name)
         print(f"[+] Built APK archive: {apk_p}")
         print(f"[+] Built ZIP bundle:  {zip_p}")
+    elif args.cmd == "play":
+        play_test_game(args.game_name)
     elif args.cmd == "serve":
         serve_downloads(args.port)
 
