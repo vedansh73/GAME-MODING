@@ -1,141 +1,116 @@
 Markdown
 # ModForge Pro CLI
 
-Terminal-based CLI tool (`modforge_pro.py`) to create game mod workspaces, pick from **55 built-in features** (or add custom features) using an interactive wizard or direct commands, generate an APK archive + ZIP bundle, and serve files for download on Termux or PC.
+A single-file Python CLI tool (`modforge_pro.py`) to build game mod workspaces, choose from **55 built-in features** (or add custom features), test your configured mod features in a built-in **Playable Terminal Arena**, generate an APK archive + ZIP bundle, and host a browser/terminal download page for PC or Termux.
 
 ---
 
-## Interface Preview (Terminal Output)
+## Requirements
+- Python **3.10+** (no external `pip` libraries required)
+- Works on **Linux (Kali/Ubuntu/WSL)**, **Windows**, **macOS**, and **Termux (Android)**
 
-### 1. `wizard` Command Interface
-```text
+---
+
+## Quick Start
+
+```bash
+git clone [https://github.com/vedansh73/GAME-MODING.git](https://github.com/vedansh73/GAME-MODING.git)
+cd GAME-MODING
+python3 modforge_pro.py wizard
+How Each Command Works
+1. wizard — Interactive All-in-One Mod Builder
+Asks for your game name, mode, and optional package name, prints all 55 features, lets you select features by number (1,2,13,25), range (1-20), or all, accepts extra custom feature names, and automatically builds the workspace, .apk archive, and .zip bundle.
+
+Bash
+python3 modforge_pro.py wizard
+Terminal Interface Preview:
+
+Plaintext
 === ModForge Interactive Mod Builder ===
-Game ka naam likhein: ZombieArena
-Mode chunein [offline / custom-test] (default: offline): offline
-Package name (blank = auto):
+Enter game name: Indian Bike Driving 3D
+Select mode [offline / custom-test] (default: offline): offline
+Package name (blank for auto):
 
 === Available Features (55) ===
  1. Unlimited Health [toggle, default=false]
  2. God Mode / Invincibility [toggle, default=false]
- 3. Instant Heal [toggle, default=false]
- 4. Auto Regeneration [toggle, default=false]
- 5. No Fall Damage [toggle, default=false]
- 6. One Hit Kill [toggle, default=false]
- 7. Damage Multiplier [slider, default=1.0]
- 8. Defense / Armor Boost [slider, default=1.0]
- 9. Unlimited Stamina [toggle, default=false]
-10. No Hunger / Thirst [toggle, default=false]
-11. Infinite Shield [toggle, default=false]
-12. Revive / Respawn Instant [toggle, default=false]
-13. Unlimited Ammo [toggle, default=false]
-14. No Reload Needed [toggle, default=false]
-15. Rapid Fire [toggle, default=false]
-16. Fire Rate Multiplier [slider, default=1.0]
-17. No Recoil [toggle, default=false]
-18. No Spread / Perfect Accuracy [toggle, default=false]
-19. Unlock All Guns / Weapons [toggle, default=false]
-20. Bomb / Blast Ability [toggle, default=false]
-21. Unlimited Grenades / Bombs [toggle, default=false]
-22. Explosion Radius Boost [slider, default=1.0]
-23. Infinite Clip Size [toggle, default=false]
-24. Instant Weapon Switch [toggle, default=false]
-25. Fly Mode [toggle, default=false]
-26. Fly Speed Multiplier [slider, default=1.5]
-27. Move Speed Boost [slider, default=1.0]
-28. Sprint Speed Multiplier [slider, default=1.2]
-29. Infinite Jump [toggle, default=false]
-30. Jump Height Multiplier [slider, default=1.0]
-31. No Clip / Walk Through Walls [toggle, default=false]
-32. Low Gravity [toggle, default=false]
-33. Gravity Multiplier [slider, default=1.0]
-34. Super Dash / Teleport Step [toggle, default=false]
-35. Anti-Knockback [toggle, default=false]
-36. Water Walk / Swim Boost [toggle, default=false]
-37. Unlimited Coins / Cash [toggle, default=false]
-38. Unlimited Gems / Currency [toggle, default=false]
-39. Free Shop / Zero Cost [toggle, default=false]
-40. XP / Level Multiplier [slider, default=1.0]
-41. Unlock All Levels / Stages [toggle, default=false]
-42. Unlock All Skins / Outfits [toggle, default=false]
-43. Drop Rate Multiplier [slider, default=1.0]
-44. Unlimited Inventory Weight [toggle, default=false]
-45. Show Mod Menu Overlay [toggle, default=true]
-46. Camera FOV Slider [slider, default=75.0]
-47. Free Cam / Drone View [toggle, default=false]
-48. Time Scale / Game Speed [slider, default=1.0]
-49. Freeze Enemies / AI [toggle, default=false]
-50. Disable Enemy Sight [toggle, default=false]
-51. Highlight Items / Loot [toggle, default=false]
-52. Minimap / Radar Overlay [toggle, default=false]
-53. FPS Counter Overlay [toggle, default=true]
-54. Disable Fog / Clear Weather [toggle, default=false]
+ ...
 55. Auto Collect Loot / Coins [toggle, default=false]
 
-Numbers likhein (e.g. 1,2,13,25 ya 1-20) ya 'all' likhein sabhi 55 features ke liye:
-Kaun-kaun se features add karne hain?: 1,2,13,19,20,25,27
-Koi extra custom feature naam likhna hai? (nahi to Enter dabayein): Super Magnet
+Enter numbers (e.g. 1,2,13,25 or 1-20) or type 'all' for all 55 features:
+Which features do you want to add?: 1,2,13,19,20,25,27
+Any extra custom feature name? (press Enter to skip): Super Nitro
 
 [+] Total features configured: 8
-[+] Workspace folder: mods_workspace/zombiearena
-[+] APK archive ready: dist_bundles/zombiearena_mod.apk
-[+] ZIP bundle ready:  dist_bundles/zombiearena_mod_bundle.zip
-2. serve Command Interface
-Plaintext
-[+] Serving files from /path/to/repo/dist_bundles
-[+] Termux / PC download URL: [http://192.168.1.15:8080/](http://192.168.1.15:8080/)
-[*] Stop karne ke liye Ctrl+C dabayein.
-All Commands
-1. Interactive Mod Wizard (wizard)
-Game ka naam puchta hai, sabhi 55 features dikhata hai, selected/custom features add karta hai, aur workspace + APK archive + ZIP bundle banata hai:
-
-Bash
-python3 modforge_pro.py wizard
-2. Show All 55 Built-In Features (catalog)
-Poori 55 features ki numbered list dikhata hai:
+[+] Workspace folder: mods_workspace/indian_bike_driving_3d
+[+] APK archive ready: dist_bundles/indian_bike_driving_3d_mod.apk
+[+] ZIP bundle ready:  dist_bundles/indian_bike_driving_3d_mod_bundle.zip
+2. catalog — View All 55 Built-In Features
+Displays the complete numbered list of all 55 built-in toggles and sliders across Combat, Ammo/Guns/Explosives, Movement/Physics, Economy/Progression, and Visuals/World.
 
 Bash
 python3 modforge_pro.py catalog
-3. Initialize Project (init)
-Game ke naam se workspace (mods_workspace/<slug>/), mod.json, FEATURES.md, android_mod/jni/mod_menu.c, aur apk_build/ banata hai:
+3. init — Create a Game Mod Workspace
+Creates mods_workspace/<game_slug>/ with mod.json, FEATURES.md, README.md, android_mod/jni/mod_menu.c, and apk_build/ scaffold files.
 
 Bash
-python3 modforge_pro.py init "Game Name"
-python3 modforge_pro.py init "Game Name" --mode offline --pkg com.example.game
-4. Add All 55 Features (add-all)
-Kisi game project mein sabhi 55 catalog features ek saath add karta hai:
+python3 modforge_pro.py init "MyGame"
+python3 modforge_pro.py init "MyGame" --mode offline --pkg com.modforge.mygame
+4. add-all — Add All 55 Features at Once
+Adds all 55 built-in features from the catalog into the specified game's workspace and updates its C state template and APK config.
 
 Bash
-python3 modforge_pro.py add-all "Game Name"
-5. Add Custom Feature (add)
-Apni marzi ka naya feature (toggle ya slider) add karta hai:
+python3 modforge_pro.py add-all "MyGame"
+5. add — Add a Single Custom Feature
+Adds a custom toggle or slider feature to the game workspace without removing existing features.
 
 Bash
-python3 modforge_pro.py add "Game Name" "Instant Reload" --type toggle --default false
-python3 modforge_pro.py add "Game Name" "Run Speed" --type slider --default 2.0
-6. Build APK Archive & ZIP Bundle (build)
-dist_bundles/<slug>_mod.apk aur dist_bundles/<slug>_mod_bundle.zip generate karta hai:
+python3 modforge_pro.py add "MyGame" "Infinite Nitro" --type toggle --default false
+python3 modforge_pro.py add "MyGame" "Car Speed Multiplier" --type slider --default 2.5
+6. build — Package APK Archive & ZIP Bundle
+Packages AndroidManifest.xml, strings.xml, and assets/mod_config.json into dist_bundles/<slug>_mod.apk and creates a full downloadable archive at dist_bundles/<slug>_mod_bundle.zip (containing both the APK archive and the entire workspace folder).
 
 Bash
-python3 modforge_pro.py build "Game Name"
-7. Start Download Server (serve)
-Local HTTP server start karta hai taaki same network par Termux ya PC se files download ki ja sakein:
+python3 modforge_pro.py build "MyGame"
+7. play — Playable Terminal Test Arena (PC & Termux)
+Launches an interactive terminal game that reads your game's mod.json and activates configured features (Unlimited Health, God Mode, One Hit Kill, Unlimited Ammo, Fly Mode, Bomb / Blast Ability, Unlock All Guns / Weapons, Unlimited Coins / Cash) in real time.
+
+Bash
+python3 modforge_pro.py play "MyGame"
+Playable Arena Interface Preview:
+
+Plaintext
+=== ModForge Playable Arena: MyGame ===
+Commands: [a] Attack  [b] Bomb/Blast  [f] Toggle Fly  [w] Switch Gun  [e] Next Wave  [q] Quit
+
+HP: INF | Ammo: INF | Coins: INF | Enemies: 3 | Fly: ON (Alt=0) | Gun: Pistol
+Action [a/b/f/w/e/q]: w
+[*] Equipped weapon: Rifle
+Action [a/b/f/w/e/q]: b
+[+] Bomb blast cleared 3 enemy(s)!
+8. serve — Easy Download Page for Browser, PC & Termux
+Starts a local HTTP server with an HTML download page listing every .apk and .zip file inside dist_bundles/ so anyone on the same Wi-Fi/LAN can download with one click or a single command.
 
 Bash
 python3 modforge_pro.py serve --port 8080
-Termux ya PC se download karne ke liye:
+How to Download from Another Device / Termux:
+
+Browser (Phone/PC): Open http://<YOUR_IP>:8080/ and click any file button to download.
+
+Termux / Terminal:
 
 Bash
-curl -O http://<PC_IP>:8080/<slug>_mod_bundle.zip
-curl -O http://<PC_IP>:8080/<slug>_mod.apk
-Generated Folder Structure
+curl -O http://<YOUR_IP>:8080/<slug>_mod_bundle.zip
+curl -O http://<YOUR_IP>:8080/<slug>_mod.apk
+Generated Directory Structure
 Plaintext
-mods_workspace/<slug>/
-├── mod.json
-├── FEATURES.md
-├── README.md
+mods_workspace/<game_slug>/
+├── mod.json                     # Selected features & metadata
+├── FEATURES.md                  # Numbered checklist of active features
+├── README.md                    # Workspace summary
 ├── android_mod/
 │   └── jni/
-│       └── mod_menu.c
+│       └── mod_menu.c           # C struct & feature placeholder template
 └── apk_build/
     ├── AndroidManifest.xml
     ├── assets/
@@ -145,9 +120,9 @@ mods_workspace/<slug>/
             └── strings.xml
 
 dist_bundles/
-├── <slug>_mod.apk
-└── <slug>_mod_bundle.zip
+├── <game_slug>_mod.apk          # Packaged APK archive (manifest + resources + config)
+└── <game_slug>_mod_bundle.zip   # Complete downloadable ZIP (APK + workspace files)
 Important Notes
-Use only on your own projects or authorized offline testing builds; modifying online multiplayer games can violate terms and trigger anti-cheat bans.
+Authorized & Offline Use Only: Use this tool only on your own projects or offline local testing; modifying online multiplayer games violates terms of service and can trigger anti-cheat bans.
 
-Connecting feature state variables (g_state) to actual game functions/offsets and building/signing an installable Android APK for a real device require target-specific integration and Android build/signing tools.
+Native Game Integration & APK Signing: The play command runs the built-in terminal test game. Connecting C state variables (g_state) to a compiled third-party game or installing an APK on a real Android phone requires target-specific integration and proper Android build/signing tools (apktool + apksigner).
